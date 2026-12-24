@@ -1,0 +1,41 @@
+[project]
+name = "function-calling"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Hera-r" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "llm-sdk",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+    "src/llm_sdk",
+]
+
+[tool.uv.sources]
+llm-sdk = { workspace = true, editable = true }
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+extend-exclude = ["src/llm_sdk"]
+
+[tool.mypy]
+mypy_path = "src/llm_sdk"
+exclude = ["^src/llm_sdk/"]
+
+[[tool.mypy.overrides]]
+module = "llm_sdk.*"
+follow_imports = "silent"
