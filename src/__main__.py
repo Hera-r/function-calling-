@@ -1,33 +1,36 @@
+from pathlib import Path
+
 from llm_sdk import Small_LLM_Model
+from src.generation import generate
+from src.loader import load_functions, load_questions
+from src.prompt import build_prompt
+from src.validation import validate_call
+from src.writer import ResultWriter
 
-MAX_NEW_TOKENS = 200  # safety limit
-
-
-def build_prompt(question: str) -> str:
-    return (
-        f"<|im_start|>user\n{question}<|im_end|>\n"
-        "<|im_start|>assistant\n<think>\n\n</think>\n\n"
-    )
+DATA_DIR = Path(__file__).parent / "data"
+FUNCTIONS_PATH = DATA_DIR / "input" / "functions_definition.json"
+QUESTIONS_PATH = DATA_DIR / "input" / "function_calling_tests.json"
+RESULTS_PATH = DATA_DIR / "output" / "function_calling_results.json"
 
 
 def main() -> None:
     model = Small_LLM_Model()
-    prompt = "What is the sum of 2 and 3 ?"  # hardcoded test prompt
-    ids = model.encode(build_prompt(prompt))[0].tolist()
-    best_tok = []
-    end_tokens = {
-        model.encode("<|im_end|>")[0].tolist()[0],
-        model.encode("<|endoftext|>")[0].tolist()[0],
-    }
-    for _ in range(MAX_NEW_TOKENS):
-        logits = model.get_logits_from_input_ids(ids)
-        best_token = logits.index(max(logits))
-        if best_token in end_tokens:
-            break
-        ids.append(best_token)
-        best_tok.append(best_token)
+    functions = load_functions(FUNCTIONS_PATH)
+    questions = load_questions(QUESTIONS_PATH)
+    writer = ResultWriter(path=RESULTS_PATH)
 
-    print(model.decode(best_tok))
+    for question in questions:
+        prompt = build_prompt(question.prompt, functions)
+        answer = generate(model, prompt, functions)
+        try:
+            call = validate_call(answer, functions)
+        except (TypeError, ValueError) as error:
+            print(f"Invalid answer: {answer}\n{error}")
+        else:
+            print(call.model_dump_json())
+            writer.add(question.prompt, call)
+
+    writer.save()
 
 
 if __name__ == "__main__":
