@@ -213,6 +213,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "llm-sdk" },
+    { name = "pydantic" },
 ]
 
 [package.dev-dependencies]
@@ -223,7 +224,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "llm-sdk", editable = "src/llm_sdk" }]
+requires-dist = [
+    { name = "llm-sdk", editable = "src/llm_sdk" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+]
 
 [package.metadata.requires-dev]
 dev = [
